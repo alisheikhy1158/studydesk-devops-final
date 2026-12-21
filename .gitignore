@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv*/
+reports/
+results/
+.env
+*.pem
+*_credentials.csv

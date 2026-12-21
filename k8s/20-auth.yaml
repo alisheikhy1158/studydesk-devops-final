@@ -1,0 +1,64 @@
+# Accounts and tokens. Reached only from inside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: studydesk
+spec:
+  type: ClusterIP
+  selector: { app: auth-service }
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: studydesk
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0     # never drop below the current number of ready pods
+      maxSurge: 1           # start one new pod at a time
+  selector:
+    matchLabels: { app: auth-service }
+  template:
+    metadata:
+      labels: { app: auth-service }
+      annotations:          # Prometheus discovers pods through these
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+    spec:
+      containers:
+        - name: auth-service
+          image: IMAGE_PREFIX/studydesk-auth:IMAGE_TAG    # filled in by scripts/deploy.sh
+          ports: [{ containerPort: 5000 }]
+          env:
+            - name: SECRET_KEY
+              valueFrom: { secretKeyRef: { name: studydesk-secrets, key: secret-key } }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_USER, value: studydesk }
+            - { name: DB_NAME, value: studydesk_auth }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-password } }
+          resources:
+            requests: { cpu: 100m, memory: 96Mi }
+            # Password hashing is slow by design. At 250m a burst of sign-ins starved the
+            # token checks that every task request needs, so this service may use more CPU.
+            limits: { cpu: "1", memory: 384Mi }
+          readinessProbe:
+            httpGet: { path: /ready, port: 5000 }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 5000 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 4
+          lifecycle:
+            preStop:        # let the Service stop sending traffic before we exit
+              exec: { command: ["sleep", "5"] }

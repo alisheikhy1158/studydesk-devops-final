@@ -1,0 +1,84 @@
+# MySQL with storage that survives pod replacement.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: studydesk-mysql-pv
+  labels: { app.kubernetes.io/part-of: studydesk }
+spec:
+  capacity: { storage: 2Gi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef:               # reserve this volume for our claim only
+    namespace: studydesk
+    name: mysql-pvc
+  hostPath:
+    path: /data/studydesk-mysql
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: studydesk
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: studydesk
+spec:
+  clusterIP: None
+  selector: { app: mysql }
+  ports: [{ port: 3306 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: studydesk
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # two MySQL pods must never share one volume
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports: [{ containerPort: 3306 }]
+          env:
+            - { name: MYSQL_USER, value: studydesk }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-password } }
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-root-password } }
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          startupProbe:          # first start initialises the data directory
+            tcpSocket: { port: 3306 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: { port: 3306 }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 3306 }
+            periodSeconds: 15
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: mysql-pvc }
+        - name: init
+          configMap: { name: mysql-init }   # created by scripts/deploy.sh from services/init.sql

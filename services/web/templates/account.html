@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create account" if mode == "register" else "Sign in" }} - StudyDesk{% endblock %}
+{% block content %}
+{% set new = mode == "register" %}
+<section class="card narrow">
+  <h1 id="page-title">{{ "Create your account" if new else "Sign in" }}</h1>
+  <form method="post" class="stack">
+    <label>Username
+      <input name="username" id="username" autocomplete="username" required>
+    </label>
+    <label>Password
+      <input name="password" id="password" type="password" required
+             autocomplete="{{ 'new-password' if new else 'current-password' }}">
+    </label>
+    <button id="submit-btn">{{ "Create account" if new else "Sign in" }}</button>
+  </form>
+  {% if new %}<p>Already registered? <a href="/login">Sign in</a></p>
+  {% else %}<p>New here? <a id="register-link" href="/register">Create an account</a></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My tasks - StudyDesk{% endblock %}
+{% block content %}
+<h1 id="page-title">My tasks</h1>
+<p class="summary"><span id="pending-count">{{ pending }}</span> to do,
+  <span id="done-count">{{ done }}</span> done</p>
+
+<form action="/tasks" method="post" class="card add" id="task-form">
+  <label class="grow">Task <input name="title" id="title" maxlength="120"></label>
+  <label>Course <input name="course" id="course" maxlength="60"></label>
+  <label>Due <input name="due_date" id="due-date" type="date"></label>
+  <button id="add-btn">Add task</button>
+</form>
+
+<ul id="task-list">
+  {% for task in tasks %}
+  <li class="card task{{ ' done' if task.done }}" data-title="{{ task.title }}">
+    <div>
+      <strong class="task-title">{{ task.title }}</strong>
+      <small>{{ task.course or "No course" }}{% if task.due_date %} &middot; due {{ task.due_date }}{% endif %}</small>
+    </div>
+    <form action="/tasks/{{ task.id }}/toggle" method="post">
+      <button class="quiet toggle-btn">{{ "Reopen" if task.done else "Mark done" }}</button>
+    </form>
+    <form action="/tasks/{{ task.id }}/delete" method="post">
+      <button class="quiet danger delete-btn">Delete</button>
+    </form>
+  </li>
+  {% else %}
+  <li class="empty" id="empty-msg">Nothing here yet. Add your first task above.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

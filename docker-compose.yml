@@ -1,0 +1,72 @@
+# Runs the whole application on one machine.
+#   Pipeline:  the functional test stage starts this with the images it just built.
+#   By hand:   docker compose up -d --build   then open http://localhost:8088
+name: studydesk
+
+x-db: &db
+  DB_HOST: mysql
+  DB_USER: studydesk
+  DB_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+  SECRET_KEY: ${SECRET_KEY:-local-dev-only}
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 6s
+  retries: 20
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+      MYSQL_USER: studydesk
+      MYSQL_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+    volumes:
+      - ./services/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # TCP, not the socket: the temporary init server only listens on the socket
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -ustudydesk -p$$MYSQL_PASSWORD -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  auth-service:
+    image: ${IMAGE_PREFIX:-studydesk}/studydesk-auth:${IMAGE_TAG:-local}
+    build: services/auth
+    environment: { <<: *db, DB_NAME: studydesk_auth }
+    depends_on: { mysql: { condition: service_healthy } }
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/ready')"]
+
+  task-service:
+    image: ${IMAGE_PREFIX:-studydesk}/studydesk-tasks:${IMAGE_TAG:-local}
+    build: services/tasks
+    environment: { <<: *db, DB_NAME: studydesk_tasks }
+    depends_on: { mysql: { condition: service_healthy } }
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/ready')"]
+
+  web:
+    image: ${IMAGE_PREFIX:-studydesk}/studydesk-web:${IMAGE_TAG:-local}
+    build: services/web
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-dev-only}
+    ports: ["${WEB_PORT:-8088}:5000"]
+    depends_on:
+      auth-service: { condition: service_healthy }
+      task-service: { condition: service_healthy }
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/ready')"]
+
+  selenium:
+    profiles: ["test"]
+    image: studydesk-selenium:${IMAGE_TAG:-local}
+    build: tests/functional
+    shm_size: 1gb
+    environment:
+      APP_URL: http://web:5000
+    volumes:
+      - ./reports/functional:/reports

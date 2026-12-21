@@ -1,0 +1,60 @@
+# User interface. The only service reachable from outside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: studydesk
+spec:
+  type: NodePort
+  selector: { app: web }
+  ports:
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: studydesk
+spec:
+  # No "replicas" here: the HorizontalPodAutoscaler owns that number.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0     # never drop below the current number of ready pods
+      maxSurge: 1           # start one new pod at a time
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web }
+      annotations:          # Prometheus discovers pods through these
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+    spec:
+      containers:
+        - name: web
+          image: IMAGE_PREFIX/studydesk-web:IMAGE_TAG    # filled in by scripts/deploy.sh
+          ports: [{ containerPort: 5000 }]
+          env:
+            - name: SECRET_KEY
+              valueFrom: { secretKeyRef: { name: studydesk-secrets, key: secret-key } }
+            - { name: AUTH_URL, value: "http://auth-service:5000" }
+            - { name: TASKS_URL, value: "http://task-service:5000" }
+          resources:
+            requests: { cpu: 100m, memory: 96Mi }
+            limits: { cpu: 250m, memory: 384Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: 5000 }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 5000 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 4
+          lifecycle:
+            preStop:        # let the Service stop sending traffic before we exit
+              exec: { command: ["sleep", "5"] }
