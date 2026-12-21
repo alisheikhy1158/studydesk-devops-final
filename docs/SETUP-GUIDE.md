@@ -105,8 +105,9 @@ Take these from the `KEEP_RUNNING` build:
 - **[S14]** Console: deployment result with pods, services, HPA, PVC and PV
 - **[S15]** StudyDesk in the browser, `http://<EC2-IP>:30080`, with a few tasks
 
-If the Functional Test Report looks unstyled, that is Jenkins' security policy. Open the
-archived `functional.html` from the build's artifacts instead.
+Jenkins' security policy blocks the styling and scripts of the Functional Test Report, so it can
+wrongly say that tests are still running. Download `functional.html` from the build's artifacts and
+open the downloaded file instead.
 
 ## 8. Demonstrations
 
