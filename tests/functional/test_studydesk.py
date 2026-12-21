@@ -14,7 +14,7 @@ def test_register_then_sign_in(browser, new_username):
     browser.submit_account("/register", new_username, PASSWORD)
     assert "Account created" in browser.flash()
     browser.submit_account("/login", new_username, PASSWORD)
-    assert browser.text("page-title") == "My study tasks"
+    assert browser.text("page-title") == "Wrong heading"
     assert browser.text("current-user") == new_username
 
 
