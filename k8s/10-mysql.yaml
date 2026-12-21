@@ -62,7 +62,7 @@ spec:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-root-password } }
           resources:
-            requests: { cpu: 100m, memory: 512Mi }
+            requests: { cpu: 50m, memory: 512Mi }
             limits: { cpu: "1", memory: 1Gi }
           startupProbe:          # first start initialises the data directory
             tcpSocket: { port: 3306 }

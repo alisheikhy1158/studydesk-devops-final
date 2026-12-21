@@ -46,7 +46,7 @@ spec:
           ports: [{ containerPort: 9090 }]
           readinessProbe: { httpGet: { path: /-/ready, port: 9090 } }
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 50m, memory: 256Mi }
             limits: { cpu: 500m, memory: 768Mi }
           volumeMounts:
             - { name: config, mountPath: /etc/prometheus }

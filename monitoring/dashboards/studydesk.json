@@ -350,7 +350,7 @@
         },
         {
           "refId": "B",
-          "expr": "vector(60)",
+          "expr": "vector(120)",
           "legendFormat": "scale-up target"
         }
       ],

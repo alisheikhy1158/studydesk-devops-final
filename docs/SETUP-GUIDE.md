@@ -34,7 +34,7 @@ Launch an instance with:
 | Setting | Value |
 |---|---|
 | AMI | Ubuntu Server 24.04 LTS |
-| Type | `t3.xlarge` (4 vCPU, 16 GB). `t3.large` is the minimum and will be slow |
+| Type | `m7i-flex.large` (2 vCPU, 8 GB, offered on the free plan) or anything larger. 4 GB is not enough |
 | Storage | 40 GiB gp3 |
 | Key pair | your existing key |
 
@@ -49,7 +49,7 @@ Security group, inbound:
 | 30300 | My IP | Grafana |
 
 Then allocate an **Elastic IP** and associate it, so the address survives a stop/start.
-These instance types are not in the free tier. Stop the instance whenever you are not
+On the free plan the instance uses up your credits; otherwise it is billed by the hour. Stop the instance whenever you are not
 using it, and terminate it and release the Elastic IP after grading.
 
 **[S2]** The running instance with its type. **[S3]** The security group rules.
@@ -173,7 +173,7 @@ Save `results/` before this if you need the numbers: they are in
 | `permission denied ... docker.sock` in Jenkins | `sudo systemctl restart jenkins` |
 | `minikube status` fails after a reboot | `sudo systemctl restart minikube` and wait 2 minutes |
 | HPA shows `<unknown>` | Wait 2 minutes; then `minikube addons enable metrics-server` as jenkins |
-| Pods stay `Pending` | Not enough CPU or memory: use `t3.xlarge` |
+| Pods stay `Pending` | Not enough CPU or memory: check `kubectl describe node minikube`, or use a larger instance |
 | `ImagePullBackOff` | Check that the DockerHub repositories are public |
 | Webhook shows a red cross | Port 8080 must be open to Anywhere and the URL must end in `/` |
 | MySQL `Access denied` after deleting the namespace by hand | Run `scripts/cleanup.sh`, then build again |

@@ -46,7 +46,7 @@ spec:
               valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-password } }
             - { name: AUTH_URL, value: "http://auth-service:5000" }
           resources:
-            requests: { cpu: 100m, memory: 96Mi }
+            requests: { cpu: 50m, memory: 96Mi }
             limits: { cpu: 250m, memory: 384Mi }
           readinessProbe:
             httpGet: { path: /ready, port: 5000 }

@@ -4,6 +4,15 @@
 set -euo pipefail
 K8S_VERSION=v1.37.4      # the version this project was tested with
 
+echo "==> Swap, a safety margin on an 8 GB instance"
+if [ ! -f /swapfile ]; then
+    sudo fallocate -l 4G /swapfile
+    sudo chmod 600 /swapfile
+    sudo mkswap /swapfile
+    sudo swapon /swapfile
+    echo "/swapfile none swap sw 0 0" | sudo tee -a /etc/fstab > /dev/null
+fi
+
 echo "==> Docker, Java 21 and tools"
 sudo apt-get update -y
 sudo apt-get install -y fontconfig openjdk-21-jre git curl openssl python3 \

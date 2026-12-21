@@ -45,7 +45,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom: { secretKeyRef: { name: studydesk-secrets, key: db-password } }
           resources:
-            requests: { cpu: 100m, memory: 96Mi }
+            requests: { cpu: 50m, memory: 96Mi }
             # Password hashing is slow by design. At 250m a burst of sign-ins starved the
             # token checks that every task request needs, so this service may use more CPU.
             limits: { cpu: "1", memory: 384Mi }
