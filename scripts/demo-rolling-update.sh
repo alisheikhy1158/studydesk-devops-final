@@ -13,6 +13,7 @@ for pair in auth-service:studydesk-auth task-service:studydesk-tasks web:studyde
     kubectl -n $NS set image "deployment/$name" "$name=${current%/*}/$image:$TAG"
     kubectl -n $NS rollout status "deployment/$name" --timeout=300s
 done
+sleep 10      # the last old pod may still answer while it shuts down
 step "Version after: $(version)"
 kubectl -n $NS rollout history deployment/web
 stop_probe
